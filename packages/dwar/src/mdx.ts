@@ -13,7 +13,7 @@ import { h, Fragment } from 'preact';
 import { jsx, jsxs } from 'preact/jsx-runtime';
 import remarkFrontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
-import { bundledLanguagesInfo, createHighlighter } from 'shiki';
+import { createHighlighter } from 'shiki';
 import type { SignatureHighlighter } from '@clean-jsdoc-theme/rang';
 import {
   htmlCommentRanges,
@@ -22,6 +22,15 @@ import {
   type HtmlCommentRange,
   type ShikiGrammar,
 } from '@clean-jsdoc-theme/utils';
+import {
+  KNOWN_SHIKI_LANGS,
+  SPECIAL_SHIKI_LANGS,
+  embeddedClosure,
+  resolveUserLangs,
+  type ShikiLang,
+} from './shiki-langs';
+
+export type { ShikiLang } from './shiki-langs';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyComponent = ComponentType<any>;
@@ -41,28 +50,9 @@ export interface ShikiThemes {
   langAlias?: Record<string, string>;
 }
 
-/** A language for rehype-shiki to load: a bundled id, or a user grammar. */
-export type ShikiLang = string | ShikiGrammar;
-
 export interface CompiledMdx {
   Component: AnyComponent;
 }
-
-/**
- * Every shiki-known language id + alias, lowercased. Built once from shiki's
- * `bundledLanguagesInfo` — a small metadata array (ids/aliases/names), NOT the
- * grammars, so reading it is cheap and does not trigger grammar loading. Used to
- * filter the code-fence languages a site actually uses down to the set shiki can
- * highlight (see {@link collectUsedLangs}).
- */
-const KNOWN_SHIKI_LANGS: Set<string> = (() => {
-  const set = new Set<string>();
-  for (const entry of bundledLanguagesInfo) {
-    set.add(entry.id.toLowerCase());
-    for (const alias of entry.aliases ?? []) set.add(alias.toLowerCase());
-  }
-  return set;
-})();
 
 /**
  * Common documentation languages always loaded for shiki, regardless of what a
@@ -88,31 +78,12 @@ const COMMON_LANGS: readonly string[] = [
 ];
 
 /**
- * Map every fence name the user's config adds (grammar names/aliases and
- * `langAlias` keys) to what rehype-shiki must load for it: the user grammar, or
- * the bundled id an alias points at. Lowercased. Empty without user config.
- */
-function userLangs(shiki?: ShikiThemes): Map<string, ShikiLang> {
-  const out = new Map<string, ShikiLang>();
-  for (const grammar of shiki?.langs ?? []) {
-    for (const n of [grammar.name, ...(grammar.aliases ?? [])]) out.set(n.toLowerCase(), grammar);
-  }
-  for (const [alias, target] of Object.entries(shiki?.langAlias ?? {})) {
-    const resolved = out.get(target.toLowerCase()) ?? target.toLowerCase();
-    if (typeof resolved !== 'string' || KNOWN_SHIKI_LANGS.has(resolved)) {
-      out.set(alias.toLowerCase(), resolved);
-    }
-  }
-  return out;
-}
-
-/**
  * The fence names the user's config adds, mapped to the language id shiki
  * should highlight them as (a grammar's `name`, or an alias's bundled target).
  * `undefined` without user config, so the common path stays a plain set lookup.
  */
 function userLangIds(shiki?: ShikiThemes): Map<string, string> | undefined {
-  const user = userLangs(shiki);
+  const user = resolveUserLangs(shiki).langs;
   if (user.size === 0) return undefined;
   const out = new Map<string, string>();
   for (const [fence, lang] of user) out.set(fence, typeof lang === 'string' ? lang : lang.name);
@@ -130,24 +101,40 @@ function userLangIds(shiki?: ShikiThemes): Map<string, string> | undefined {
  * or the bundled language the alias points at.
  */
 export function collectUsedLangs(bodies: readonly string[], shiki?: ShikiThemes): ShikiLang[] {
-  const user = userLangs(shiki);
+  const user = resolveUserLangs(shiki).langs;
+  const grammars = shiki?.langs ?? [];
   const seen = new Set<ShikiLang>();
   const out: ShikiLang[] = [];
   const add = (lang: string): void => {
     const target = user.get(lang) ?? (KNOWN_SHIKI_LANGS.has(lang) ? lang : undefined);
     if (target === undefined || seen.has(target)) return;
-    seen.add(target);
-    out.push(target);
+    if (typeof target === 'string') {
+      seen.add(target);
+      if (!SPECIAL_SHIKI_LANGS.has(target)) out.push(target);
+      return;
+    }
+    // A grammar's embedded languages must load with it, or shiki rejects it.
+    for (const dep of embeddedClosure(target, grammars)) {
+      if (seen.has(dep)) continue;
+      seen.add(dep);
+      out.push(dep);
+    }
   };
 
   // Always include the common documentation languages.
   for (const lang of COMMON_LANGS) add(lang);
 
-  // Then any other language a fence actually uses. Capture the first info-string
-  // token after a ``` or ~~~ fence; the rest (e.g. `title="x"` or `{1,3}`) is ignored.
-  const fenceRe = /^[ \t]*(?:```|~~~)([A-Za-z0-9_+#-]+)/gm;
+  // Then any other language a fence actually uses: the first info-string token
+  // after a ``` or ~~~ fence. User config is matched on the whole token (it may
+  // contain `.`); bundled ids on its leading word, so `js{1,3}` still adds `js`.
+  const fenceRe = /^[ \t]*(?:```|~~~)([^\s`]+)/gm;
   for (const body of bodies) {
-    for (const match of body.matchAll(fenceRe)) add(match[1].toLowerCase());
+    for (const match of body.matchAll(fenceRe)) {
+      const token = match[1].toLowerCase();
+      add(token);
+      const word = /^[a-z0-9_+#-]+/.exec(token);
+      if (word) add(word[0]);
+    }
   }
   return out;
 }

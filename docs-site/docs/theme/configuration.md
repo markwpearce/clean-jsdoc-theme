@@ -763,9 +763,12 @@ cleanJsdocTheme: {
 
 </tabs>
 
-A grammar file that can't be read, or has no `name`/`scopeName`, is skipped
-with a warning. An alias that points at an unknown language is ignored, and
-the fence renders as plain text.
+A grammar that can't be read, has no `name`/`scopeName`, or that shiki fails
+to load is skipped with a warning, so it can't break pages that don't use it.
+An alias that points at an unknown language is ignored with a warning, and its
+fences render as plain text. Aliases may point at other aliases, and at shiki's
+`ansi` and `text`. A grammar whose `name` contains a space can't be named in a
+fence, so give it `aliases` or a `langAlias` entry.
 
 ### `scrollbar`
 

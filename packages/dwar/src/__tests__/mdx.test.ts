@@ -91,6 +91,25 @@ describe('collectUsedLangs', () => {
     expect(langs).toContain('vb');
     expect(langs).not.toContain('not-a-real-lang');
   });
+
+  it('adds what a used grammar embeds, and nothing for a special-language alias', () => {
+    const host = { ...grammar, name: 'host', aliases: [], embeddedLangs: ['python', 'mylang'] };
+    const langs = collectUsedLangs(['```host\nx\n```', '```term\ny\n```'], {
+      ...shiki,
+      langs: [host, grammar],
+      langAlias: { term: 'ansi' },
+    });
+    expect(langs).toContain('python');
+    expect(langs.indexOf(grammar)).toBeLessThan(langs.indexOf(host));
+    expect(langs).not.toContain('ansi');
+  });
+
+  it('matches user config on a whole fence token, dots included', () => {
+    const dotted = { ...grammar, name: 'vb.net', aliases: [] };
+    expect(collectUsedLangs(['```vb.net\nx\n```'], { ...shiki, langs: [dotted] })).toContain(
+      dotted
+    );
+  });
 });
 
 describe('escapeStrayBraces', () => {

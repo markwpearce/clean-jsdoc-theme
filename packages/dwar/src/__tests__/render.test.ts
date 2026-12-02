@@ -1633,4 +1633,54 @@ describe('render() — user grammars and aliases (shiki.langs / langAlias)', () 
     expect(err, err?.message).toBeUndefined();
     expect(pre).toMatch(TOKEN);
   });
+
+  it.each([
+    ['a dotted grammar name', 'vb.net'],
+    ['a dotted langAlias key', 'asp.net'],
+    ['an alias chain', 'chain-a'],
+  ])('highlights a fence named by %s', async (_label, lang) => {
+    const dotted = {
+      ...theme,
+      tokens: {
+        ...theme.tokens,
+        shiki: {
+          ...theme.tokens.shiki,
+          langs: [grammar, { ...grammar, name: 'vb.net', scopeName: 'source.vbnet', aliases: [] }],
+          langAlias: { 'chain-a': 'chain-b', 'chain-b': 'mylang', 'asp.net': 'mylang' },
+        },
+      },
+    };
+    const m = makeManifest();
+    const slug = `fence-${lang.replace('.', '-')}`;
+    m.pages.push({
+      slug,
+      frontmatter: { title: slug, kind: 'guide', description: 'A page.' },
+      body: `# Page\n\n\`\`\`${lang}\nkw thing\n\`\`\`\n`,
+      headings: [],
+    });
+    m.nav.push({ label: slug, slug });
+    const result = await render(m, { theme: dotted });
+    expect(result.errors?.[0]?.message).toBeUndefined();
+    const html = asString(result.files.find((f) => f.path === `${slug}/index.html`)!);
+    expect(html.match(/<pre[^>]*\bshiki\b[\s\S]*?<\/pre>/)?.[0]).toMatch(TOKEN);
+  });
+
+  it('highlights a langAlias key that points at ansi', async () => {
+    const ansi = {
+      ...theme,
+      tokens: { ...theme.tokens, shiki: { ...theme.tokens.shiki, langAlias: { term: 'ansi' } } },
+    };
+    const m = makeManifest();
+    m.pages.push({
+      slug: 'term',
+      frontmatter: { title: 'term', kind: 'guide', description: 'A page.' },
+      body: '# Page\n\n```term\n\u001b[31mred\u001b[0m\n```\n',
+      headings: [],
+    });
+    m.nav.push({ label: 'term', slug: 'term' });
+    const result = await render(m, { theme: ansi });
+    expect(result.errors?.[0]?.message).toBeUndefined();
+    const html = asString(result.files.find((f) => f.path === 'term/index.html')!);
+    expect(html).toMatch(/<span style="[^"]*color[^"]*">red<\/span>/i);
+  });
 });

@@ -26,7 +26,6 @@ export interface ThemeColors {
   codeHighlightBg?: string;
 }
 
-/** Visual design tokens consumed by both Tailwind generation and runtime themes. */
 /**
  * A TextMate grammar as shiki's `LanguageRegistration` expects it. Only the
  * fields the theme reads are typed; the rest passes through to shiki.
@@ -38,6 +37,7 @@ export interface ShikiGrammar {
   [key: string]: unknown;
 }
 
+/** Visual design tokens consumed by both Tailwind generation and runtime themes. */
 export interface ThemeTokens {
   /** The light-mode palette (also the `:root` default). */
   colors: ThemeColors;

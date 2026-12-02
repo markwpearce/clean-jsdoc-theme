@@ -84,11 +84,12 @@ describe('resolveShikiLangs', () => {
       undefined
     );
     expect(warn).toHaveBeenCalledTimes(3);
+    expect(warn.mock.calls[0][0]).toMatch(/^clean-jsdoc-theme: /);
   });
 
   it('returns undefined when nothing is configured', async () => {
     expect(await resolveShikiLangs(undefined)).toBeUndefined();
-    expect(await resolveShikiLangs({ langAlias: { x: '' } })).toBeUndefined();
+    expect(await resolveShikiLangs({ langAlias: { x: '' } }, vi.fn())).toBeUndefined();
   });
 });
 
