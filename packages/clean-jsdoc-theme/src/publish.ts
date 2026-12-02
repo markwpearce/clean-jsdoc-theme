@@ -242,7 +242,7 @@ interface JSDocOpts {
    * Extra syntax highlighting (`"opts": { "shiki": { ... } }`). `langs` lists
    * TextMate grammar files (`.tmLanguage.json`, relative to the working
    * directory) for languages shiki doesn't bundle; `langAlias` maps extra fence
-   * names to a language id, e.g. `{ "brighterscript": "brightscript" }`.
+   * names to a language id, e.g. `{ "ml": "mylang" }`.
    */
   shiki?: unknown;
   /**

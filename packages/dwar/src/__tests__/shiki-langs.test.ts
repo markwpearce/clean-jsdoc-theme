@@ -21,10 +21,10 @@ async function resolve(raw: unknown, files: Record<string, unknown> = {}) {
 describe('resolveShikiLangs', () => {
   it('reads grammar files and lowercases langAlias keys', async () => {
     const { result, warnings } = await resolve(
-      { langs: ['g.json'], langAlias: { BrighterScript: 'mylang' } },
+      { langs: ['g.json'], langAlias: { ML: 'mylang' } },
       { 'g.json': mylang }
     );
-    expect(result).toEqual({ langs: [mylang], langAlias: { brighterscript: 'mylang' } });
+    expect(result).toEqual({ langs: [mylang], langAlias: { ml: 'mylang' } });
     expect(warnings).toEqual([]);
   });
 
@@ -86,11 +86,11 @@ describe('resolveShikiLangs', () => {
 
   it('warns about a langAlias target that resolves to nothing', async () => {
     const { result, warnings } = await resolve({
-      langAlias: { brs: 'brightscrpt', basic: 'vb' },
+      langAlias: { ml: 'mylnag', basic: 'vb' },
     });
     expect(result).toEqual({ langAlias: { basic: 'vb' } });
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatch(/'brs'.*'brightscrpt'/);
+    expect(warnings[0]).toMatch(/'ml'.*'mylnag'/);
   });
 
   it('accepts alias chains in any key order and shiki special languages', async () => {

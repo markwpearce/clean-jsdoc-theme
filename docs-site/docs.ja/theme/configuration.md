@@ -748,8 +748,8 @@ object）を持つ object。
 ```json5
 opts: {
   shiki: {
-    langs: ["./grammars/brightscript.tmLanguage.json"],
-    langAlias: { brighterscript: "brightscript" },
+    langs: ["./grammars/mylang.tmLanguage.json"],
+    langAlias: { ml: "mylang" },
   },
 }
 ```
@@ -761,8 +761,8 @@ opts: {
 ```json5
 cleanJsdocTheme: {
   shiki: {
-    langs: ["./grammars/brightscript.tmLanguage.json"],
-    langAlias: { brighterscript: "brightscript" },
+    langs: ["./grammars/mylang.tmLanguage.json"],
+    langAlias: { ml: "mylang" },
   },
 }
 ```

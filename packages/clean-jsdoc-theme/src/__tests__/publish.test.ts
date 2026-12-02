@@ -72,8 +72,8 @@ describe('resolveShikiLangs', () => {
     const fp = join(dir, 'mylang.tmLanguage.json');
     await writeFile(fp, JSON.stringify(grammar), 'utf8');
     expect(
-      await resolveShikiLangs({ langs: [fp], langAlias: { BrighterScript: 'mylang' } })
-    ).toEqual({ langs: [grammar], langAlias: { brighterscript: 'mylang' } });
+      await resolveShikiLangs({ langs: [fp], langAlias: { ML: 'mylang' } })
+    ).toEqual({ langs: [grammar], langAlias: { ml: 'mylang' } });
   });
 
   it('warns about and skips unreadable or invalid grammars', async () => {
